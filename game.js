@@ -95,13 +95,16 @@ function sync(dt){ // who is leading, and what the hunt looks like
   else { W.T+=dt; const src=top&&!top.wait?top:null; if (src&&src.w!==lastPkt){ lastPkt=src.w; const w=unpack(src.w); if (w){ const d=w.T-W.T, same=w.r===W.r; W={...w,T:same&&Math.abs(d)<.8?W.T+d*.12:w.T}; } } else if (!playing&&!src) idleScene(dt); }
   if (W.r!==round){ round=W.r; claims.clear(); me.shells=2; me.reload=0; me.shots=0; me.z=W.L; me.x=SLOT[net.seat]; me.yaw=Math.PI; $('end').hidden=true; wasEnd=false; }
   for (const [id,c] of claims) if (W.T-c.th>5||!W.b.some(b=>b.id===id)) claims.delete(id);
-  net.send({name,s:me.s,k:[...claims.values()].slice(-8),again:me.again,c:said,p:[me.x,me.z,me.body,me.sp,me.aim,me.pitch].map(v=>Math.round(v*1000)/1000),w:net.hosting&&playing?pack(W):null});
+  tellOthers();
   return others;
+}
+function tellOthers(){ net.send({name,s:me.s,k:[...claims.values()].slice(-8),again:me.again,c:said,p:[me.x,me.z,me.body,me.sp,me.aim,me.pitch].map(v=>Math.round(v*1000)/1000),w:net.hosting&&playing?pack(W):null});
 }
 function idleScene(dt){ W.T+=dt; W.g=[1.7,.6,Math.PI+.5]; W.d=[[.1,-.5,Math.PI-.5,2],[2.7,-.9,Math.PI+.35,0]]; W.b=[]; }
 
+let frameAt=0;
 function frame(dt){
-  clock+=dt; voice.tick((playing||net.lob)&&!net.solo); const others=sync(dt), t=clock, L=W.L;
+  frameAt=performance.now(); clock+=dt; voice.tick((playing||net.lob)&&!net.solo); const others=sync(dt), t=clock, L=W.L;
   // my hunter
   if (playing){ const kx=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0), ky=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0), sx=clamp(stick.x+kx,-1,1), sy=clamp(stick.y+ky,-1,1), m=Math.min(1,Math.hypot(sx,sy)); me.stick=m>.12?0:me.stick+dt; me.idle+=dt;
     let vx=0,vz=0; if (m>.12){ const s=2.6, c=Math.cos(me.yaw), n=Math.sin(me.yaw); vx=(-c*sx-n*sy)*s; vz=(n*sx-c*sy)*s; }
@@ -179,7 +182,7 @@ function keepName(){ if (SITE) SITE.use($('code').value); nameI.blur(); name=nam
 function toLobby(){ if (!world) return; if (voice.checking){ voice.checking=voice.test=null; voice.stop(); } A.wake(); playing=false; count=0; follow=null; lobbyMsg=''; lastPkt=null; W=newHunt(1,net.e); round=1; claims.clear(); $('end').hidden=$('menu').hidden=$('say').hidden=true; net.joinLobby(); show('lobby'); if (load('mic','')==='1'&&!voice.on) micOn(); lobbyTick(); }
 function home(){ net.lob=net.go=0; count=0; follow=null; voice.stop(); show('start'); lobbyTick(); }
 function lobbyTick(){
-  if (playing||!world) return; if (document.hidden) return; const all=net.others(), out=all.filter(p=>p.play), wait=net.waiting();
+  if (!world) return; if (performance.now()-frameAt>400&&(net.lob||playing&&!net.hosting)) tellOthers(); if (playing) return; const all=net.others(), out=all.filter(p=>p.play), wait=net.waiting();
   if (!net.lob){ const o=wait.map(p=>p.name); txt($('who'),o.length?`${names(o)} ${o.length>1?'are':'is'} waiting in the lobby.`:out.length?`${names(out.map(p=>p.name))} ${out.length>1?'are':'is'} out hunting now.`:'Up to 3 can hunt together. Everyone opens this page and joins the lobby.'); return; }
   const three=wait.slice(0,3), inn=three.some(p=>p.me), mates=three.filter(p=>!p.me), sp=$('spots');
   const rows=[0,1,2].map(i=>{ const p=three[i]; return p?{n:p.me?name+' (you)':p.name,c:i,t:p.me?voice.sending:voice.talking(p.peer)}:null; }), sig=JSON.stringify(rows);

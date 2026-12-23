@@ -1,0 +1,9 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Connection check</title><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<style>body{margin:0;background:#23170d;color:#fff5e4;font:18px/1.5 system-ui,sans-serif;padding:24px;max-width:560px}h1{font-size:30px;margin:0 0 8px}li{margin:6px 0}</style></head><body>
+<h1>Connection check</h1><p>This sends test messages through each relay and times the trip.</p><ul id="o"></ul><p id="s">Testing…</p>
+<script src="./relay.js"></script><script>
+const code='CHECK'+Math.random().toString(36).slice(2,5).toUpperCase(), times=HUNT_RELAYS.map(()=>[]), wait=new Map(); let n=0;
+const B=makeRelay(code,'BBBBBB',(f,m,i)=>m.q&&B.send({a:m.q,pad:m.pad},i)), A=makeRelay(code,'AAAAAA',(f,m,i)=>{ if (m.a&&wait.has(m.a)){ times[i].push(performance.now()-wait.get(m.a)); wait.delete(m.a); } });
+const pad='x'.repeat(2900), sent=HUNT_RELAYS.map(()=>0); setInterval(()=>{ A.lines.forEach(l=>{ if (l.up&&B.lines[l.i].up&&sent[l.i]<40){ const q=++n; wait.set(q,performance.now()); sent[l.i]++; A.send({q,pad},l.i); } }); },235);
+setInterval(()=>{ o.replaceChildren(...HUNT_RELAYS.map((u,i)=>{ const l=document.createElement('li'), t=times[i].slice().sort((a,b)=>a-b); l.textContent=new URL(u).hostname+': '+(t.length?`works, ${t.length} of ${sent[i]} came back, round trip ${Math.round(t[t.length>>1])} ms (slowest ${Math.round(t[t.length-1])} ms)`:A.lines[i].up?'connected, waiting':'not reachable'); return l; })); s.textContent=times.some(t=>t.length>5)?'Good. The game can use a relay from here.':'Testing…'; },500);
+</script></body></html>
