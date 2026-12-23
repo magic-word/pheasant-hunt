@@ -190,7 +190,7 @@ function lobbyTick(){
   // someone tapped Start: everyone counts down, then enters the same hunt
   const goer=mates.find(p=>p.go); if (goer&&!count&&inn){ count=Date.now()+3000; follow=goer.peer; A.good(); }
   if (count){ const left=Math.ceil((count-Date.now())/1000), i=Math.max(0,three.findIndex(p=>p.me));
-    if (!follow&&left<=0) return enterHunt(i); if (follow){ const f=all.find(p=>p.peer===follow); if (f&&f.play&&f.w) return enterHunt(i); if (left<-4||f&&!f.play&&!f.go){ count=0; follow=null; lobbyMsg='The start was interrupted. Tap Start to try again.'; } } }
+    if (!follow&&left<=0) return enterHunt(i); if (follow){ const f=all.find(p=>p.peer===follow); if (f&&f.play&&(f.w||left<-2)) return enterHunt(i); if (left<-8||f&&!f.play&&!f.go){ count=0; follow=null; lobbyMsg='The start was interrupted. Tap Start to try again.'; } } }
   const b=$('begin'), secs=Math.max(1,Math.ceil((count-Date.now())/1000)); b.disabled=!!count||!inn||!mates.length; txt(b,count?`Starting in ${secs}…`:!inn?'The lobby is full':mates.length?'Start the hunt':'Waiting for another hunter…');
   $('joinnow').hidden=!(out.length&&out.length<3&&!count); b.hidden=!$('joinnow').hidden&&!mates.length; if (out.length) txt($('joinnow'),`Join ${names(out.map(p=>p.name))} now`);
   const st=net.state, idle=all.filter(p=>!p.play&&!p.lob).map(p=>p.name), slow=st==='on'&&(!net.up||mates.some(p=>p.via==='db')); $('retry').hidden=st==='on'||st==='looking';
@@ -226,7 +226,7 @@ async function micOn(){ save('mic','1'); if (nameI.value.trim()) save('name',nam
 $('lmic').onclick=async()=>{ if (voice.on){ voice.stop(); save('mic','0'); vset(false); } else { const ok=await micOn(); vset(ok); if (!ok) lobbyMsg=NOMIC; } lobbyTick(); };
 $('mic').onclick=async()=>{ if (voice.on){ voice.stop(); save('mic','0'); return; } if (!await micOn()) note('Microphone','not available here. Tap Say instead, or open this page in Safari or Chrome.','#fff5e4'); };
 const vs=$('vsw'), vset=v=>vs.setAttribute('aria-checked',v); vset(load('mic','')==='1');
-vs.onclick=async()=>{ if (vs.getAttribute('aria-checked')==='true'){ vset(false); save('mic','0'); voice.stop(); return; } vset(true); txt($('vnote'),'Say yes to the microphone question…'); const ok=await micOn(); vset(ok); txt($('vnote'),ok?'Your microphone will be on in the lobby and the hunt.':NOMIC); if (ok&&!playing) voice.stop(); };
+vs.onclick=async()=>{ if (vs.getAttribute('aria-checked')==='true'){ vset(false); save('mic','0'); voice.stop(); return; } vset(true); txt($('vnote'),'Say yes to the microphone question…'); const ok=await micOn(); if (ok&&load('mic','')!=='1'){ vset(false); voice.stop(); return; } vset(ok); txt($('vnote'),ok?'Your microphone will be on in the lobby and the hunt.':NOMIC); if (ok&&!playing&&!net.lob) voice.stop(); }; // they may have joined the lobby before answering
 const tb=$('mictest'), meter=$('meter'); tb.onclick=async()=>{ if (voice.checking) return; A.wake(); const n=$('vnote'); txt(n,'Say yes to the microphone question…'); if (nameI.value.trim()) save('name',nameI.value.trim().slice(0,12));
   const r=await voice.check(4,(s,k,l)=>{ meter.hidden=s!=='talk'; meter.firstChild.style.width=Math.min(100,(l||0)*500)+'%'; txt(tb,s==='talk'?`Speak now… ${k}`:'Playing it back…'); txt(n,s==='talk'?'The green bar moves when the microphone hears you':'Listen for your own voice'); });
   meter.hidden=true; txt(tb,'Test my microphone'); if (!r){ await new Promise(f=>setTimeout(f,2500)); txt(n,NOMIC); return; } if (r.cut) return;
