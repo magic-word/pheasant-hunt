@@ -234,7 +234,8 @@ const tb=$('mictest'), meter=$('meter'); tb.onclick=async()=>{ if (voice.checkin
 tog('hear','hear',v=>{ voice.hear=v; });
 
 /* ---------- loop ---------- */
-let last=0; function loop(now){ if (!game.manual) requestAnimationFrame(loop); const raw=(now-last)/1000; last=now; if (raw<=0) return; const dt=Math.min(.1,raw); frame(dt); renderer.render(scene,cam);
+const LITE=/[?&]lite=1\b/.test(location.search); let drawn=0; // the automated test draws rarely: its machines have no graphics card
+let last=0; function loop(now){ if (!game.manual) requestAnimationFrame(loop); const raw=(now-last)/1000; last=now; if (raw<=0) return; const dt=Math.min(.1,raw); frame(dt); if (!LITE||now-drawn>1500){ drawn=now; renderer.render(scene,cam); }
   if (raw<.5&&clock>3){ slow=raw>.037?slow+1:Math.max(0,slow-.5); if (slow>45&&q<STEPS.length-1){ slow=-40; q++; size(); world.quality(STEPS[q][1]); } } }
 const game=window.game={manual:false,frame,render:()=>renderer.render(scene,cam),get W(){return W;},me,net,voice,fire,best,get air(){return air;},get q(){return q;},info:renderer.info};
 document.addEventListener('visibilitychange',()=>{ last=performance.now(); if (document.hidden){ A.hush(); voice.stop(); } });
