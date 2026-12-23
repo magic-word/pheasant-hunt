@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Pheasant hunt</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="Walk a golden field with a guide and two bird dogs. Up to three can hunt and talk together.">
+<meta property="og:title" content="Pheasant hunt">
+<meta property="og:description" content="Tap to join the hunt.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700&family=Rokkitt:wght@700;800&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#fff5e4;--blaze:#f0640f;--bark:#23170d;--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#b39468;color:var(--ink);font:600 17px/1.4 Barlow,system-ui,sans-serif}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#view{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 66%,rgba(35,18,4,.22))}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:3px}
+h1,h2{font-family:Rokkitt,Georgia,serif;font-weight:800;line-height:1.02;margin:0;text-wrap:balance}
+.big{display:block;width:100%;min-height:62px;border-radius:14px;background:var(--blaze);color:#fff;font-size:24px;font-weight:700}.big:active{background:#c94e06}
+.sheet{position:fixed;z-index:5;left:50%;transform:translateX(-50%);width:min(440px,100%);padding:20px max(20px,var(--r)) calc(20px + var(--b)) max(20px,var(--l))}
+</style></head><body>
+<canvas id="view" aria-label="The hunting field"></canvas>
+
+<style>
+#loading{position:fixed;inset:0;z-index:9;display:grid;place-content:center;gap:16px;text-align:center;padding:24px;background:linear-gradient(#8fa3b8,#e0b98a 58%,#a5803f 60%,#6d5228)}
+#loading h1{font-size:46px;text-shadow:0 2px 12px #0005}#loading div{width:240px;height:10px;border-radius:9px;background:#0004;overflow:hidden;margin:auto}#bar{display:block;height:100%;width:4%;background:var(--blaze);transition:width .2s}#loadtext{margin:0;max-width:300px}
+</style>
+<section id="loading"><h1>Pheasant hunt</h1><div><i id="bar"></i></div><p id="loadtext">Opening the gate…</p></section>
+
+<style>
+#title{position:fixed;z-index:4;top:calc(26px + var(--t));left:calc(22px + var(--l));right:20px;font-size:clamp(46px,14vw,76px);text-shadow:0 2px 18px #3a200a80;pointer-events:none;transition:opacity .3s}.play #title{opacity:0}body:not(.ready) #title{opacity:0}
+#start{bottom:0;background:linear-gradient(transparent,#23170dd9 22%);padding-top:64px;display:grid;gap:12px}
+#start form{display:grid;grid-template-columns:1fr;gap:12px;margin:0}#start label{font-size:16px}
+#name,#code{display:block;width:100%;margin-top:4px;min-height:52px;padding:0 16px;border-radius:12px;border:2px solid #fff5e480;background:#23170dcc;color:var(--ink);font:600 20px Barlow,sans-serif;user-select:text;-webkit-user-select:text}
+#meter{height:12px;border-radius:8px;background:#fff3;overflow:hidden}#meter i{display:block;height:100%;width:0;background:#5fe08a;transition:width .1s}#who{margin:0;text-align:center;font-size:16px}.how{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0;padding:0;text-align:center;font-size:15px;line-height:1.25}.how svg{display:block;margin:0 auto 4px;height:38px}
+.ghost{display:block;width:100%;min-height:48px;border-radius:12px;border:2px solid #fff5e4a0;font-size:18px}
+@media(max-height:520px){#start{left:auto;right:0;transform:none;top:0;align-content:safe center;width:min(400px,52%);background:linear-gradient(90deg,transparent,#23170dd0 22%);padding-top:12px;padding-left:44px;gap:6px}#start .how{display:none}#start .row{min-height:44px;font-size:17px}#who{font-size:14px}#title{right:52%;font-size:50px}.big{min-height:52px}}
+</style>
+<h1 id="title">Pheasant hunt</h1>
+<section id="start" class="sheet" hidden>
+  <form id="form"><label>Your name<input id="name" maxlength="12" autocomplete="off" autocapitalize="words" enterkeyhint="go" placeholder="Hunter"></label><label id="coderow" hidden>Hunt code (the same for everyone)<input id="code" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false"></label></form>
+  <button id="go" class="big" type="button">Join the lobby</button>
+  <button id="solo" class="ghost" type="button">Hunt alone</button>
+  <div class="row"><span>Voice chat<small id="vnote">Talk out loud with the other hunters</small></span><button id="vsw" class="sw" role="switch" type="button" aria-label="Voice chat"></button></div>
+  <div id="meter" hidden><i></i></div>
+  <button id="mictest" class="ghost" type="button">Test my microphone</button>
+  <p id="who" role="status">Up to 3 can hunt together. Everyone opens this page and joins the lobby.</p>
+</section>
+
+<style>
+#lobby{bottom:0;background:linear-gradient(transparent,#23170de0 14%);padding-top:56px;display:grid;gap:12px}#lobby h2{font-size:32px}#spots{list-style:none;margin:0;padding:0;display:grid;gap:8px}#spots li{display:flex;align-items:center;gap:12px;min-height:50px;padding:0 16px;border-radius:12px;background:#fff5e424;font-size:20px;overflow-wrap:anywhere}#spots i{width:14px;height:14px;border-radius:50%;flex:none}#spots .open{background:none;border:2px dashed #fff5e480;font-weight:500}#spots .open i{border:2px solid #fff5e480}#spots .talk{background:#1f6b3c}
+#lobby,#start{max-height:100%;overflow:auto;grid-auto-rows:max-content}@media(max-height:800px){#lobby .how{display:none}}
+#lnote{margin:0;font-size:16px;text-align:center}.big:disabled{background:#6b5846;cursor:default}.duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}#lmic[aria-pressed=true]{background:#1f6b3c}
+@media(max-height:520px){#lobby{left:auto;right:0;transform:none;top:0;align-content:safe center;width:min(400px,52%);background:linear-gradient(90deg,transparent,#23170dd0 22%);padding-top:10px;padding-left:44px;gap:7px}#lobby .how,#lobby h2{display:none}#spots{gap:5px}#spots li{min-height:38px;font-size:18px}#lobby .ghost{min-height:44px}}
+</style>
+<section id="lobby" class="sheet" hidden>
+  <ul class="how">
+    <li><svg viewBox="0 0 48 40" fill="none" stroke="#fff5e4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11h14M29 11h14M9 6 4 11l5 5M39 6l5 5-5 5"/><path d="M20 37c-5-5-8-9-7-11s4-1 6 2V11a3 3 0 0 1 6 0v11l8 2c3 1 4 3 3 7l-2 6"/></svg>Drag to look</li>
+    <li><svg viewBox="0 0 48 40" fill="none" aria-hidden="true"><circle cx="24" cy="20" r="15" stroke="#ff7a1f" stroke-width="4"/><circle cx="24" cy="20" r="4" fill="#ff7a1f"/></svg>Ring turns orange? Tap Fire</li>
+    <li><svg viewBox="0 0 64 40" aria-hidden="true"><path d="M2 33 26 20c5-6 14-7 20-3l3-8c1-5 9-6 10-1l4 3-5 1c-1 8-4 16-13 18-8 2-15 0-19-5z" fill="#b5531c"/><path d="M49 9c1-5 9-6 10-1l4 3-5 1-1 5-9-1z" fill="#1c5a4e"/><circle cx="55" cy="8.500" r="2.600" fill="#e0261c"/><path d="m47.500 14 10 1.500-.8 3-10-1.800z" fill="#fff"/></svg>Roosters only, let hens fly</li>
+  </ul>
+  <h2>Hunting lobby</h2>
+  <ul id="spots"></ul>
+  <button id="begin" class="big" type="button" disabled>Waiting for another hunter…</button>
+  <button id="joinnow" class="big" type="button" hidden></button>
+  <p id="lnote" role="status"></p>
+  <button id="retry" class="ghost" type="button" hidden>Reconnect</button>
+  <button id="sinvite" class="ghost" type="button" hidden>Invite by text</button>
+  <div class="duo"><button id="lmic" class="ghost" type="button" aria-pressed="false">Mic off</button><button id="back" class="ghost" type="button">Leave lobby</button></div>
+</section>
+
+<style>
+#hud{position:fixed;inset:0;z-index:3;pointer-events:none}#hud button,#stick{pointer-events:auto}
+#bag{position:absolute;top:calc(12px + var(--t));left:calc(12px + var(--l));display:grid;gap:4px}#bag div{display:flex;align-items:center;gap:8px;background:#23170db8;border-radius:10px;padding:4px 12px 4px 10px;font-size:17px}#bag i{width:11px;height:11px;border-radius:50%}#bag b{font-size:21px;margin-left:auto;padding-left:8px}
+#gear{position:absolute;top:calc(10px + var(--t));right:calc(10px + var(--r));width:48px;height:48px;border-radius:50%;background:#23170db8;display:grid;place-items:center}
+#track{position:absolute;top:calc(4px + var(--t));left:12px;right:12px;height:4px;border-radius:4px;background:#fff3;overflow:hidden}#prog{display:block;height:100%;background:var(--ink);transition:width 1s}
+#bubble{position:absolute;top:calc(66px + var(--t));left:50%;width:min(430px,calc(100% - 28px));transform:translate(-50%,-10px);opacity:0;transition:.25s;background:#fff5e4f2;color:var(--bark);border-radius:14px;padding:9px 16px 11px;font-size:20px;line-height:1.25}#bubble.show{opacity:1;transform:translate(-50%,0)}#bubble b{display:block;font-size:15px;color:#a84204}
+@media(max-width:600px){#bag:has(div+div)~#bubble{top:calc(98px + var(--t))}#bag:has(div+div+div)~#bubble{top:calc(138px + var(--t))}}
+#ret{position:absolute;left:50%;top:50%;width:84px;height:84px;margin:-42px;opacity:.75;transition:transform .15s,opacity .2s}#ret circle{stroke:#fff;fill:none;stroke-width:0;transition:stroke .1s}#ret circle:last-child{fill:#fff;stroke:none}#ret.up circle:first-child{stroke-width:2.5}#ret.up{opacity:.95}#ret.on{transform:scale(1.18)}#ret.on circle:first-child{stroke:#ff7a1f;stroke-width:5}#ret.on circle:last-child{fill:#ff7a1f}#ret.hen circle:first-child{stroke:#d5261c;stroke-width:3;stroke-dasharray:9 7}
+#coach{position:absolute;left:50%;top:62%;transform:translateX(-50%);width:max-content;max-width:88%;text-align:center;background:var(--blaze);color:#fff;border-radius:12px;padding:9px 16px;font-size:20px;line-height:1.2;opacity:0;transition:opacity .25s}#coach.show{opacity:1}
+#fire{position:absolute;right:calc(20px + var(--r));bottom:calc(26px + var(--b));width:122px;height:122px;border-radius:50%;background:#a63f05e0;border:4px solid #fff5e4;color:#fff;font-size:25px;font-weight:700;touch-action:none;display:grid;place-content:center;justify-items:center;gap:3px;transition:transform .08s,background .1s}#fire.hot{background:#ff6a10;box-shadow:0 0 0 9px #ff7a1f66;transform:scale(1.07)}#fire.on{transform:scale(.93)}#fire.load{background:#4a382ae0;font-size:19px}#fire svg{height:20px}
+#stick{position:absolute;left:calc(20px + var(--l));bottom:calc(34px + var(--b));width:106px;height:106px;border-radius:50%;background:#23170d73;border:3px solid #fff5e480;touch-action:none;display:grid;place-items:center}#knob{width:56px;height:56px;border-radius:50%;background:#fff5e4d9;color:var(--bark);display:grid;place-items:center;font-size:16px;font-weight:700}
+#mic,#talk{position:absolute;bottom:calc(178px + var(--b));height:60px;border-radius:30px;background:#23170dcc;border:2px solid #fff5e4a0;display:flex;align-items:center;gap:8px;padding:0 16px 0 12px;font-size:17px}#mic{right:calc(18px + var(--r))}#talk{right:calc(156px + var(--r));padding:0 18px}#micdot{width:16px;height:16px;border-radius:50%;background:#8d7c69}#mic[aria-pressed=true]{background:#1f6b3c;border-color:#fff5e4}#mic[aria-pressed=true] #micdot{background:#8dffb0}
+#bag .talk{background:#1f6b3cf0}#chat{position:absolute;left:calc(14px + var(--l));bottom:calc(252px + var(--b));max-width:min(320px,74%);display:grid;gap:5px;justify-items:start}#chat div{background:#23170dd9;border-radius:10px;padding:5px 12px;font-size:18px;line-height:1.25;overflow-wrap:anywhere}
+@media(max-height:520px){#mic,#talk{bottom:calc(166px + var(--b));height:50px}#chat{bottom:calc(150px + var(--b))}}
+.tag{position:absolute;left:0;top:0;display:flex;flex-direction:column-reverse;align-items:center;font-size:16px;font-weight:700;line-height:1;text-shadow:0 1px 4px #000a;will-change:transform}.tag i{width:0;height:0;border:6px solid transparent;border-left:9px solid currentColor;border-right:0;margin-top:3px}.tag.r{color:#ff8a35}.tag.h{color:#fff}.tag.off{font-size:19px;gap:4px;flex-direction:column}.tag.off i{border-width:11px;border-left-width:17px;border-right:0;margin:0}.tag.n i{display:none}
+</style>
+<section id="hud" hidden>
+  <div id="track"><i id="prog"></i></div><div id="bag"></div>
+  <button id="gear" type="button" aria-label="Settings"><svg width="24" height="24" viewBox="0 0 24 24" stroke="#fff5e4" stroke-width="2.500" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <div id="bubble" role="status"><b>Hank, your guide</b><span id="line"></span></div>
+  <svg id="ret" viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="31"/><circle cx="42" cy="42" r="3"/></svg>
+  <div id="coach"></div>
+  <div id="stick" aria-label="Walk"><div id="knob">Walk</div></div>
+  <div id="chat" role="log"></div>
+  <button id="talk" type="button">Say</button>
+  <button id="mic" type="button" aria-pressed="false"><i id="micdot"></i><span id="mict">Mic off</span></button>
+  <button id="fire" type="button"><svg viewBox="0 0 34 20" aria-hidden="true"><g id="sh1"><rect x="4" y="1" width="10" height="13" rx="2" fill="#e23b22"/><rect x="4" y="13" width="10" height="6" rx="1" fill="#f0c662"/></g><g id="sh2"><rect x="20" y="1" width="10" height="13" rx="2" fill="#e23b22"/><rect x="20" y="13" width="10" height="6" rx="1" fill="#f0c662"/></g></svg><span id="firet">Fire</span></button>
+</section>
+
+<style>
+#say{bottom:0;background:#23170df5;border-radius:18px 18px 0 0;z-index:8;display:grid;gap:12px}#calls{display:grid;grid-template-columns:1fr 1fr;gap:10px}#sayf{display:flex;gap:10px;margin:0}#sayf button{flex:none;width:84px;min-height:52px;font-size:19px}#sayt{flex:1;min-height:52px;padding:0 14px;border-radius:12px;border:2px solid #fff5e480;background:#0003;color:var(--ink);font:600 18px Barlow,sans-serif;user-select:text;-webkit-user-select:text}
+#end,#menu{top:50%;transform:translate(-50%,-50%);background:#23170df0;border-radius:18px;width:min(400px,calc(100% - 28px));padding:24px;display:grid;gap:16px;z-index:8;max-height:94%;overflow:auto}#end h2,#menu h2{font-size:34px}#endl{list-style:none;margin:0;padding:0}#endl li{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #fff5e430;font-size:21px}#endl b{font-size:25px}#endn{margin:0}
+.row{display:flex;justify-content:space-between;align-items:center;gap:14px;min-height:48px;font-size:19px}.row small{display:block;font-weight:500;font-size:15px;opacity:.85}.seg{display:flex;border:2px solid #fff5e4a0;border-radius:12px;overflow:hidden;flex:none}.seg button{min-height:46px;padding:0 14px}.seg [aria-pressed=true]{background:var(--ink);color:var(--bark)}
+.sw{flex:none;width:66px;height:38px;border-radius:20px;background:#6b5846;position:relative}.sw::after{content:"";position:absolute;top:4px;left:4px;width:30px;height:30px;border-radius:50%;background:#fff;transition:.15s}.sw[aria-checked=true]{background:var(--blaze)}.sw[aria-checked=true]::after{left:32px}
+</style>
+<section id="end" class="sheet" hidden><h2 id="endh"></h2><ul id="endl"></ul><p id="endn"></p><button id="again" class="big" type="button">Hunt again</button><button id="tolobby" class="ghost" type="button">Back to the lobby</button></section>
+<section id="say" class="sheet" hidden><div id="calls"></div><form id="sayf"><input id="sayt" maxlength="60" autocomplete="off" enterkeyhint="send" aria-label="Message to the other hunters" placeholder="Or type a message"><button class="big" type="submit">Send</button></form><button id="sayx" class="ghost" type="button">Cancel</button></section>
+<section id="menu" class="sheet" hidden><h2>Settings</h2>
+  <div class="row"><span>Aiming help<small>Easy steers toward the birds for you</small></span><span class="seg"><button id="easy" type="button">Easy</button><button id="reg" type="button">Regular</button></span></div>
+  <div class="row"><span>Sound</span><button id="snd" class="sw" role="switch" type="button" aria-label="Sound"></button></div>
+  <div class="row"><span>Guide talks out loud</span><button id="voc" class="sw" role="switch" type="button" aria-label="Guide talks out loud"></button></div>
+  <div class="row"><span>Hear other hunters</span><button id="hear" class="sw" role="switch" type="button" aria-label="Hear other hunters"></button></div>
+  <button id="close" class="big" type="button">Back to the hunt</button>
+  <button id="leave" class="ghost" type="button">Leave to the lobby</button></section>
+
+<script src="./lib/peerjs.min.js"></script>
+<script src="./p2p.js"></script>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/"}}</script>
+<script type="module" src="./game.js"></script>
+</body></html>
